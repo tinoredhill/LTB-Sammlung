@@ -22,6 +22,9 @@ Cover-Bilder werden zur Laufzeit über den Inducks-Bilddienst (`hr.php`) angezei
 
 Barlow, SIL Open Font License 1.1, liegen lokal im Ordner `fonts/`.
 
-## Kopffigur
+## Kopfgrafik und Kopffigur
+
+Die Kopfgrafik (`img/kopf.svg`: Banner mit Schrift, Strahlen, Sterne, Rasterpunkte, Tintenkante) ist aus dem Musterbild nachgezeichnet (potrace, Skript `tests/kopf_nachzeichnen.py` in der Werkstatt).
+
 
 Die Entenfigur im Kopf (`img/kopffigur-2x.webp`, `img/kopffigur-3x.webp`) ist eine freigestellte Vorlage, die an eine Disney-Figur angelehnt ist. Der Betreiber trägt dafür selbst die Verantwortung (öffentliche Seite, Urheberrecht).

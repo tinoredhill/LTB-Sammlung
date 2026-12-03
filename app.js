@@ -508,7 +508,7 @@ async function start() {
   await ladenSammlung();
   try { await registerSW(); } catch (_) { /* lokal ohne SW ist ok */ }
   window.__ltbTest = {
-    version: 'v2',
+    version: 'v3',
     ready: Promise.resolve(true),
     baende: () => SAMMLUNG.slice(),
     sort: () => SORT,

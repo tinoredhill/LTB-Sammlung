@@ -1,5 +1,5 @@
 'use strict';
-const C = 'ltb-v2';
+const C = 'ltb-v3';
 const F = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ const F = [
   'fonts/barlow-latin-700-normal.woff2',
   'fonts/barlow-latin-700-italic.woff2',
   'fonts/barlow-latin-800-italic.woff2',
+  'img/kopf.svg',
   'img/kopffigur-2x.webp',
   'img/kopffigur-3x.webp',
   'icons/apple-touch-icon-180.png',
