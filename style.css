@@ -18,7 +18,9 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html,body{margin:0;padding:0;min-height:100%}
+/* v4: kein Body-Scroll. Gescrollt wird nur im Inhalt (#scroller) und in der Detailseite.
+   So kann iOS nach dem Schliessen der Tastatur den Body nicht verschoben stehen lassen. */
+html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{
   font-family:Barlow,"Helvetica Neue",Arial,system-ui,sans-serif;
   font-weight:500;
@@ -32,21 +34,28 @@ input,select,textarea{font-size:16px}   /* iOS zoomt bei weniger als 16px */
 
 html{background-color:var(--paper)}
 #app{
-  min-height:100dvh;
+  height:100vh;
+  height:-webkit-fill-available;
+  height:100dvh;
+  height:var(--app-h,100dvh);
   max-width:430px;
   margin:0 auto;
   position:relative;
+  display:flex;
+  flex-direction:column;
   background-color:var(--paper);
   background-image:var(--noise);
-  padding:var(--safe-top) 0 calc(var(--bar-h) + var(--safe-unten) + 14px);
-  overflow-x:hidden;
+  padding-top:var(--safe-top);
+  overflow:hidden;
 }
+.scroller{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:34px}
 /* Creme-Fläche über der Statusleiste: fest, ganz oben, volle Breite, mind. 6 px.
    iOS 26.1+/27 übernimmt die Farbe eines solchen Elements für die Statusleiste (kein grauer Verlauf). */
 .statusleiste{position:fixed;top:0;left:0;right:0;height:max(6px,var(--safe-top));background:var(--paper);z-index:95;pointer-events:none}
 @media (min-width:500px){
-  body{padding:16px 0;background-color:#E6DCC4}
-  #app{border:6px solid var(--navy);border-radius:38px;min-height:calc(100dvh - 32px);box-shadow:8px 8px 0 rgba(27,42,74,.35);overflow:hidden}
+  body{padding:16px 0;background-color:#E6DCC4;box-sizing:border-box}
+  #app{border:6px solid var(--navy);border-radius:38px;height:calc(100% - 0px);box-shadow:8px 8px 0 rgba(27,42,74,.35)}
+  .detail{top:16px;bottom:16px;border:6px solid var(--navy);border-radius:38px}
   .statusleiste{display:none}
 }
 
@@ -94,16 +103,19 @@ html{background-color:var(--paper)}
 .leer-text[hidden]{display:none}
 .platzhalter h2{font-style:italic;font-weight:800;font-size:32px;margin:0 0 8px}
 
-/* ---------- Untere Leiste: Fläche bündig zum Displayrand, oben links gerundet, Plus rechts ---------- */
-.bottombar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:calc(var(--bar-h) + var(--safe-unten));pointer-events:none}
-.bottombar::before{content:"";position:absolute;left:0;right:54px;top:0;bottom:0;background-color:#F9F2E1;border-radius:22px 26px 0 0}
-.bottombar::after{content:"";position:absolute;left:0;right:54px;top:0;height:30px;border:2px solid var(--navy);border-bottom:0;border-radius:22px 26px 0 0;
-  -webkit-mask:linear-gradient(#000 0,#000 20px,transparent 30px);mask:linear-gradient(#000 0,#000 20px,transparent 30px)}
-.tabs{position:absolute;left:2px;right:76px;top:0;height:var(--bar-h);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-top:8px;pointer-events:auto;z-index:1}
+/* ---------- Untere Leiste (v4): volle Breite, Flex-Element am Ende der Spalte, Plus in der Mitte ----------
+   Die Leistenkante wölbt sich als Buckel um den Plus-Knopf (gleicher Navy-Strich, kein eigener Ring). */
+.bottombar{position:relative;flex:0 0 auto;z-index:30;width:100%;height:calc(var(--bar-h) + var(--safe-unten))}
+.bar-flaeche{position:absolute;inset:0;background-color:#F9F2E1;border-radius:22px 22px 0 0}
+.bar-flaeche::after{content:"";position:absolute;left:0;right:0;top:0;height:30px;border:2px solid var(--navy);border-bottom:0;border-radius:22px 22px 0 0;
+  -webkit-mask:linear-gradient(#000 0,#000 18px,transparent 30px);mask:linear-gradient(#000 0,#000 18px,transparent 30px)}
+.bar-buckel{position:absolute;left:50%;top:-24px;width:120px;height:44px;transform:translateX(-50%);display:block;pointer-events:none;overflow:visible}
+.tabs{position:absolute;left:0;right:0;top:0;height:var(--bar-h);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 76px minmax(0,1fr) minmax(0,1fr);padding:8px 4px 0}
+.tab-luecke{display:block}
 .tab{appearance:none;-webkit-appearance:none;background:transparent;border:0;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:0;cursor:pointer;color:var(--navy);min-width:0;position:relative}
 .tab svg{width:36px;height:33px;display:block;flex:0 0 auto}
 .tab-label{font-weight:700;font-size:13.5px;line-height:1.1;white-space:nowrap;letter-spacing:-.03em;-webkit-text-stroke:.25px var(--navy)}
-.plus{position:absolute;right:9px;top:-2px;width:55px;height:55px;border-radius:50%;border:2.5px solid var(--navy);background:var(--navy);box-shadow:inset 0 0 0 2.5px var(--paper),inset 0 0 0 4.5px var(--navy);padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:2}
+.plus{position:absolute;left:50%;top:-18px;width:56px;height:56px;margin-left:-28px;border-radius:50%;border:0;background:var(--navy);box-shadow:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
 .plus svg{width:30px;height:30px}
 .plus:active{transform:scale(.96)}
 
@@ -135,6 +147,56 @@ html{background-color:var(--paper)}
 .credits{font-size:12px;line-height:1.4;opacity:.85;margin-top:16px}
 .credits a{color:var(--navy)}
 .foto-hint{font-size:13px;font-weight:500;margin:-2px 0 12px}
-.toast{position:fixed;left:50%;bottom:calc(var(--bar-h) + var(--safe-unten) + 14px);transform:translateX(-50%);background:var(--navy);color:var(--paper);padding:10px 16px;border-radius:999px;font-weight:700;z-index:80;max-width:90%}
+.toast{position:fixed;left:50%;bottom:calc(var(--bar-h) + var(--safe-unten) + 30px);transform:translateX(-50%);background:var(--navy);color:var(--paper);padding:10px 16px;border-radius:999px;font-weight:700;z-index:80;max-width:90%}
 .toast[hidden]{display:none}
 .index-treffer[hidden],.warnung[hidden],.hinweis-box[hidden],.cover-vorschau[hidden],#manuellFelder[hidden],.view[hidden]{display:none !important}
+
+/* ---------- Detailseite (v4) ---------- */
+.detail{position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;max-width:430px;z-index:60;display:flex;flex-direction:column;overflow:hidden;background-color:var(--paper);background-image:var(--noise);padding-top:var(--safe-top)}
+.detail[hidden]{display:none}
+.detail-kopf{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px 8px;border-bottom:2px solid var(--navy);background:#F9F2E1}
+.detail-knopf{font:inherit;font-weight:700;font-size:16px;color:var(--navy);background:#FCF3DF;border:2.5px solid var(--navy);border-radius:12px;height:36px;padding:0 12px;display:flex;align-items:center;gap:4px;cursor:pointer}
+.detail-pos{font-weight:700;font-size:15px}
+.detail-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 16px calc(28px + var(--safe-bottom));touch-action:pan-y}
+.detail-buehne{display:flex;align-items:center;justify-content:center;gap:10px}
+.pfeil{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:2.5px solid var(--navy);background:#FCF3DF;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:2px 2px 0 var(--navy)}
+.pfeil svg{width:22px;height:22px}
+.pfeil.rechts svg{transform:scaleX(-1)}
+.pfeil:disabled{opacity:.3;box-shadow:none;cursor:default}
+.detail-cover{position:relative;width:min(58vw,230px);aspect-ratio:2/3}
+.detail-cover .cover{border-width:3px;border-radius:10px;box-shadow:3px 3px 0 var(--navy)}
+.detail-cover .badge-nr{top:-8px;left:-10px;height:30px;min-width:46px;font-size:15px;padding:0 12px}
+.detail-cover .badge-jahr{bottom:8px;width:44%;font-size:17px;line-height:19px}
+.detail-titel{font-weight:800;font-style:italic;font-size:24px;line-height:1.15;text-align:center;margin:16px 0 4px}
+.detail-meta{text-align:center;font-weight:700;font-size:15px;margin:0 0 8px}
+.sterne{display:flex;justify-content:center;gap:4px;margin:0 0 12px}
+.sterne button{width:44px;height:44px;border:0;background:transparent;padding:4px;cursor:pointer}
+.sterne svg{width:100%;height:100%;fill:transparent;display:block}
+.sterne button.an svg{fill:#F9BF04}
+.kasten{background:var(--paper-hi);border:var(--line);border-radius:16px;padding:12px 14px 6px;margin:0 0 14px;box-shadow:3px 3px 0 var(--navy)}
+.kasten h3{margin:0 0 8px;font-weight:800;font-style:italic;font-size:20px}
+.zustand-wahl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.zustand-wahl button{font:inherit;font-weight:700;font-size:15px;color:var(--navy);background:var(--paper);border:2px solid var(--navy);border-radius:10px;min-height:40px;padding:4px 2px;cursor:pointer;line-height:1.1}
+.zustand-wahl button.an{background:var(--navy);color:var(--paper)}
+.zustand-text{font-size:14px;margin:6px 0 10px;min-height:1.3em}
+.feld textarea{font:inherit;font-size:16px;font-weight:500;border:2.5px solid var(--navy);border-radius:12px;padding:10px 12px;background:var(--paper);width:100%;resize:vertical}
+.kasten .feld input{background:var(--paper)}
+.anzahl{display:flex;align-items:center;gap:8px}
+.anzahl input{width:80px !important;text-align:center;font-weight:700}
+.rund{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--navy);background:var(--paper);font:inherit;font-weight:800;font-size:22px;line-height:1;cursor:pointer;color:var(--navy)}
+.inhalt ol{list-style:none;margin:0;padding:0}
+.inhalt li{display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1.5px dashed rgba(27,42,74,.35)}
+.inhalt li:first-child{border-top:0}
+.inhalt .nr{flex:0 0 auto;font-weight:800;min-width:1.6em}
+.inhalt .gt{flex:1 1 auto;min-width:0}
+.inhalt a{color:var(--navy);font-weight:700}
+.inhalt .kl{font-size:13px;opacity:.8;display:block}
+.inhalt-leer{margin:0 0 6px}
+.band-link{display:inline-block;margin:6px 0 4px;font-weight:700;color:var(--navy)}
+.gespeichert{text-align:center;font-size:14px;font-weight:700;min-height:1.2em;margin:0}
+.bearb-reihe{font-weight:700;margin:0 0 8px;text-align:center}
+.btn.gefahr{background:var(--paper-hi);color:#8A1C1C;border-color:#8A1C1C;box-shadow:2px 2px 0 #8A1C1C}
+.btn.gefahr-voll{background:#B3261E;color:#fff;border-color:var(--navy)}
+.loeschen-text{font-size:17px;text-align:center;margin:0 0 8px}
+#bearbDoppel[hidden],#bearbKatalog[hidden],#bearbVorschau[hidden],#bearbFotoWeg[hidden]{display:none !important}
+.karte{cursor:pointer}

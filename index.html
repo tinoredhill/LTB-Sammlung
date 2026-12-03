@@ -53,11 +53,18 @@
       <symbol id="i-plus" viewBox="0 0 32 32">
         <path d="M16 5v22M5 16h22" stroke="#F6EFDF" stroke-width="3.6" stroke-linecap="round" fill="none"/>
       </symbol>
+      <symbol id="i-pfeil" viewBox="0 0 24 24">
+        <path d="M15 4L7 12l8 8" fill="none" stroke="#1B2A4A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-stern" viewBox="0 0 24 24">
+        <path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.2l-6 3.3 1.3-6.7-5-4.6 6.8-.8z" stroke="#1B2A4A" stroke-width="1.8" stroke-linejoin="round"/>
+      </symbol>
     </defs>
   </svg>
 
   <div id="app">
     <div class="statusleiste" aria-hidden="true" data-testid="statusleiste"></div>
+    <div class="scroller" id="scroller" data-testid="scroller">
     <header class="kopf" data-testid="kopf">
       <div class="kopf-buehne">
         <h1 class="kopf-titel"><img class="kopf-grafik" data-testid="kopf-grafik" src="img/kopf.svg" width="1796" height="768" alt=""><span class="visually-hidden">Meine LTB-Sammlung</span></h1>
@@ -113,11 +120,15 @@
         <div class="platzhalter" data-testid="platzhalter-flohmarkt"><h2>Flohmarkt</h2><p>Dieser Bereich kommt nach der Abnahme.</p></div>
       </section>
     </main>
+    </div>
 
     <div class="bottombar" data-testid="bottombar">
+      <div class="bar-flaeche" aria-hidden="true"></div>
+      <svg class="bar-buckel" data-testid="bar-buckel" viewBox="0 0 120 44" width="120" height="44" aria-hidden="true" focusable="false"><path d="M0 25C12 25 26.2 24 31.2 16A34 34 0 0 1 88.8 16C93.8 24 108 25 120 25V44H0Z" fill="#F9F2E1"/><path d="M0 25C12 25 26.2 24 31.2 16A34 34 0 0 1 88.8 16C93.8 24 108 25 120 25" fill="none" stroke="#1B2A4A" stroke-width="2"/></svg>
       <nav id="tabs" class="tabs" data-testid="tab-leiste">
         <button type="button" class="tab aktiv" data-tab="galerie" data-testid="tab-galerie"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-galerie"/></svg><span class="tab-label">Galerie</span></button>
         <button type="button" class="tab" data-tab="fehlliste" data-testid="tab-fehlliste"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-fehlliste"/></svg><span class="tab-label">Fehlliste</span></button>
+        <span class="tab-luecke" aria-hidden="true"></span>
         <button type="button" class="tab" data-tab="statistik" data-testid="tab-statistik"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-statistik"/></svg><span class="tab-label">Statistik</span></button>
         <button type="button" class="tab" data-tab="flohmarkt" data-testid="tab-flohmarkt"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-flohmarkt"/></svg><span class="tab-label">Flohmarkt</span></button>
       </nav>
@@ -194,6 +205,127 @@
         The data presented here is based on information from the freely available Inducks database.
         Cover-Bilder sind Eigentum von Disney und nicht Teil von Inducks.
       </p>
+    </div>
+  </div>
+
+  <div id="detail" class="detail" hidden data-testid="detail" role="dialog" aria-modal="true" aria-labelledby="detailTitel">
+    <div class="detail-kopf">
+      <button type="button" id="detailZurueck" class="detail-knopf" data-testid="detail-zurueck"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-pfeil"/></svg>Galerie</button>
+      <span id="detailPos" class="detail-pos" data-testid="detail-pos"></span>
+      <button type="button" id="detailBearbeiten" class="detail-knopf" data-testid="detail-bearbeiten">Bearbeiten</button>
+    </div>
+    <div id="detailScroll" class="detail-scroll" data-testid="detail-scroll">
+      <div class="detail-buehne">
+        <button type="button" id="detailVor" class="pfeil" data-testid="detail-vorher" aria-label="Vorheriger Band"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pfeil"/></svg></button>
+        <div id="detailCover" class="detail-cover" data-testid="detail-cover"></div>
+        <button type="button" id="detailNach" class="pfeil rechts" data-testid="detail-nachher" aria-label="Nächster Band"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pfeil"/></svg></button>
+      </div>
+      <h2 id="detailTitel" class="detail-titel" data-testid="detail-titel"></h2>
+      <p id="detailMeta" class="detail-meta" data-testid="detail-meta"></p>
+      <div id="detailSterne" class="sterne" role="radiogroup" aria-label="Meine Bewertung" data-testid="bewertung">
+        <button type="button" data-stern="1" role="radio" aria-label="1 Stern"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stern"/></svg></button>
+        <button type="button" data-stern="2" role="radio" aria-label="2 Sterne"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stern"/></svg></button>
+        <button type="button" data-stern="3" role="radio" aria-label="3 Sterne"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stern"/></svg></button>
+        <button type="button" data-stern="4" role="radio" aria-label="4 Sterne"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stern"/></svg></button>
+        <button type="button" data-stern="5" role="radio" aria-label="5 Sterne"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stern"/></svg></button>
+      </div>
+
+      <section class="kasten">
+        <h3>Zustand</h3>
+        <div id="detailZustand" class="zustand-wahl" role="radiogroup" aria-label="Zustand" data-testid="zustand">
+          <button type="button" data-zustand="neuwertig" role="radio">neuwertig</button>
+          <button type="button" data-zustand="sehr-gut" role="radio">sehr gut</button>
+          <button type="button" data-zustand="gut" role="radio">gut</button>
+          <button type="button" data-zustand="gelesen" role="radio">gelesen</button>
+        </div>
+        <p id="zustandText" class="zustand-text" data-testid="zustand-text">Noch kein Zustand gewählt.</p>
+        <label class="feld">
+          <span>Notiz</span>
+          <textarea id="feldNotiz" data-testid="notiz" rows="3" placeholder="z. B. Widmung, Doppel für Tausch"></textarea>
+        </label>
+      </section>
+
+      <section class="kasten">
+        <h3>Kauf</h3>
+        <label class="feld">
+          <span>Kaufdatum</span>
+          <input id="feldKaufdatum" data-testid="kaufdatum" type="date">
+        </label>
+        <label class="feld">
+          <span>Preis (CHF)</span>
+          <input id="feldPreis" data-testid="preis" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 4.50">
+        </label>
+        <label class="feld">
+          <span>Ort</span>
+          <input id="feldOrt" data-testid="kaufort" type="text" autocomplete="off" placeholder="z. B. Flohmarkt Bern">
+        </label>
+        <div class="feld">
+          <span id="anzahlLabel">Anzahl Exemplare</span>
+          <div class="anzahl">
+            <button type="button" id="anzahlMinus" class="rund" data-testid="anzahl-minus" aria-label="Ein Exemplar weniger">−</button>
+            <input id="feldAnzahl" data-testid="anzahl" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-labelledby="anzahlLabel">
+            <button type="button" id="anzahlPlus" class="rund" data-testid="anzahl-plus" aria-label="Ein Exemplar mehr">+</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="kasten">
+        <h3>Geschichten im Band</h3>
+        <div id="detailInhalt" class="inhalt" data-testid="inhalt"><p class="inhalt-leer">Wird geladen …</p></div>
+        <p class="credits">Inhaltsangaben: Inducks (Licence 4E). The data presented here is based on information from the freely available Inducks database.</p>
+      </section>
+      <p id="detailGespeichert" class="gespeichert" data-testid="detail-gespeichert" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div id="sheet-bearbeiten" class="sheet" hidden data-testid="bearbeiten-sheet">
+    <div class="sheet-bg" data-close="bearbeiten"></div>
+    <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="bearbeitenTitel">
+      <div class="sheet-grip"></div>
+      <h2 id="bearbeitenTitel">Band bearbeiten</h2>
+      <form id="formBearbeiten" autocomplete="off" novalidate>
+        <p id="bearbReihe" class="bearb-reihe" data-testid="bearb-reihe"></p>
+        <label class="feld">
+          <span>Nummer</span>
+          <input id="bearbNummer" data-testid="bearb-nummer" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+        </label>
+        <div id="bearbDoppel" class="warnung" data-testid="bearb-doppel" hidden>Diese Nummer ist schon in der Sammlung.</div>
+        <div id="bearbKatalog" class="hinweis-box" data-testid="bearb-katalog" hidden></div>
+        <label class="feld">
+          <span>Titel</span>
+          <input id="bearbTitel" data-testid="bearb-titel" type="text">
+        </label>
+        <label class="feld">
+          <span>Jahr</span>
+          <input id="bearbJahr" data-testid="bearb-jahr" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+        </label>
+        <div class="feld">
+          <span>Eigenes Cover-Foto</span>
+          <img id="bearbVorschau" class="cover-vorschau" data-testid="bearb-vorschau" alt="Cover-Vorschau" hidden>
+          <label class="btn ghost datei-label">Foto wählen
+            <input id="bearbCover" data-testid="bearb-cover" type="file" accept="image/*" hidden>
+          </label>
+          <button type="button" id="bearbFotoWeg" class="link-btn" data-testid="bearb-foto-weg" hidden>Eigenes Foto entfernen (Katalog-Cover zeigen)</button>
+        </div>
+        <div class="sheet-aktionen">
+          <button type="submit" class="btn prim" id="bearbSpeichern" data-testid="bearb-speichern">Speichern</button>
+          <button type="button" class="btn ghost" data-close="bearbeiten">Abbrechen</button>
+          <button type="button" class="btn gefahr" id="bearbLoeschen" data-testid="bearb-loeschen">Band löschen …</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="sheet-loeschen" class="sheet" hidden data-testid="loeschen-sheet">
+    <div class="sheet-bg" data-close="loeschen"></div>
+    <div class="sheet-box" role="alertdialog" aria-modal="true" aria-labelledby="loeschenTitel">
+      <div class="sheet-grip"></div>
+      <h2 id="loeschenTitel">Band löschen?</h2>
+      <p id="loeschenText" class="loeschen-text" data-testid="loeschen-text"></p>
+      <div class="sheet-aktionen">
+        <button type="button" class="btn gefahr-voll" id="loeschenJa" data-testid="loeschen-ja">Ja, löschen</button>
+        <button type="button" class="btn ghost" data-close="loeschen" data-testid="loeschen-nein">Abbrechen</button>
+      </div>
     </div>
   </div>
 

@@ -228,7 +228,53 @@ function oeffneSheet(welche) {
   $('sheet-' + welche).hidden = false;
 }
 function schliesseSheet(welche) {
-  $('sheet-' + welche).hidden = true;
+  const el = $('sheet-' + welche);
+  const a = document.activeElement;
+  if (a && el.contains(a) && a.blur) a.blur();
+  el.hidden = true;
+  layoutNachTastatur();
+}
+
+/* ---------- v4: festes App-Layout, kein Body-Scroll ----------
+   Ursache des Springens: iOS lässt nach dem Schliessen der Tastatur den Body verschoben bzw. die Layout-Höhe
+   auf dem Stand mit Tastatur. Darum: Body scrollt nie (CSS), nach Blur/Blatt-Schliessen scrollTo(0,0)
+   und Höhe neu setzen; visualViewport-resize hält die Höhe aktuell. */
+function eingabeAktiv() {
+  const a = document.activeElement;
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'file');
+}
+function setzeAppHoehe() {
+  const h = document.documentElement.clientHeight || window.innerHeight;
+  if (h > 0) document.documentElement.style.setProperty('--app-h', h + 'px');
+}
+function bodyZurueck() {
+  if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+  if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0;
+  if (document.body.scrollTop) document.body.scrollTop = 0;
+}
+function layoutZuruecksetzen() {
+  bodyZurueck();
+  if (!eingabeAktiv()) setzeAppHoehe();
+}
+function layoutNachTastatur() {
+  layoutZuruecksetzen();
+  // iOS schliesst die Tastatur animiert: nochmals nach dem Ende der Animation
+  clearTimeout(layoutNachTastatur._t1);
+  clearTimeout(layoutNachTastatur._t2);
+  layoutNachTastatur._t1 = setTimeout(layoutZuruecksetzen, 120);
+  layoutNachTastatur._t2 = setTimeout(layoutZuruecksetzen, 450);
+}
+function bindLayout() {
+  setzeAppHoehe();
+  // Solange ein Feld den Fokus hat (Tastatur offen), darf iOS das Feld ins Bild schieben: nichts zurücksetzen.
+  window.addEventListener('resize', () => { if (!eingabeAktiv()) layoutZuruecksetzen(); });
+  window.addEventListener('orientationchange', layoutNachTastatur);
+  window.addEventListener('pageshow', layoutNachTastatur);
+  window.addEventListener('scroll', () => { if (!eingabeAktiv()) bodyZurueck(); }, { passive: true });
+  document.addEventListener('focusout', () => { setTimeout(() => { if (!eingabeAktiv()) layoutNachTastatur(); }, 30); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => { if (!eingabeAktiv()) layoutNachTastatur(); });
+  }
 }
 
 function resetErfassen() {
@@ -376,6 +422,401 @@ async function speichernErfassen(ev) {
   toast('Band gespeichert.');
 }
 
+/* ---------- v4: Detailseite ---------- */
+const ZUSTAND_TEXT = {
+  'neuwertig': 'Neuwertig: wie neu, ungelesen oder kaum geöffnet, keine Knicke.',
+  'sehr-gut': 'Sehr gut: sorgfältig gelesen, höchstens kleine Spuren am Rücken oder an den Ecken.',
+  'gut': 'Gut: normale Lesespuren, Rückenknicke oder leichte Abnutzung, vollständig.',
+  'gelesen': 'Gelesen: deutliche Gebrauchsspuren, z. B. lose Seiten, Flecken oder Risse.'
+};
+let DETAIL_ID = null;
+let detailUrl = '';
+let detailTimer = null;
+let detailOffen = {};
+let galerieScroll = 0;
+let galerieVeraltet = false;
+const INHALT_CACHE = new Map();
+let bearbFoto = undefined; // undefined = unverändert, null = entfernen, Blob/File = neu
+
+function sichtbareListe() { return sortiere(filtere(SAMMLUNG)); }
+function bandVonId(id) { return SAMMLUNG.find(b => b.id === id) || null; }
+function indexEintrag(band) {
+  const t = sucheIndex(band.reiheCode, band.nummer);
+  return t[0] || null;
+}
+function preisText(p) {
+  if (p === null || p === undefined || p === '' || isNaN(Number(p))) return '';
+  return Number(p).toFixed(2);
+}
+function preisLesen(roh) {
+  const s = String(roh || '').trim().replace(/^CHF\s*/i, '').replace(/[’'\s]/g, '').replace(',', '.');
+  if (!s) return { ok: true, wert: null };
+  if (!/^\d+(\.\d{0,2})?$/.test(s)) return { ok: false };
+  return { ok: true, wert: Math.round(parseFloat(s) * 100) / 100 };
+}
+
+function oeffneDetail(id) {
+  const band = bandVonId(id);
+  if (!band) return;
+  if ($('detail').hidden) galerieScroll = $('scroller').scrollTop;
+  DETAIL_ID = id;
+  $('detail').hidden = false;
+  maleDetail();
+  $('detailScroll').scrollTop = 0;
+}
+
+async function schliesseDetail() {
+  await detailSpeichernJetzt();
+  $('detail').hidden = true;
+  DETAIL_ID = null;
+  if (detailUrl) { try { URL.revokeObjectURL(detailUrl); } catch (_) { /* */ } detailUrl = ''; }
+  if (galerieVeraltet) { galerieVeraltet = false; maleGalerie(); }
+  $('scroller').scrollTop = galerieScroll;
+  layoutNachTastatur();
+}
+
+function nachbarn() {
+  const liste = sichtbareListe();
+  const i = liste.findIndex(b => b.id === DETAIL_ID);
+  return { liste, i, vor: i > 0 ? liste[i - 1] : null, nach: i >= 0 && i < liste.length - 1 ? liste[i + 1] : null };
+}
+
+async function blaettern(richtung) {
+  const n = nachbarn();
+  const ziel = richtung < 0 ? n.vor : n.nach;
+  if (!ziel) return;
+  await detailSpeichernJetzt();
+  DETAIL_ID = ziel.id;
+  maleDetail();
+  $('detailScroll').scrollTop = 0;
+}
+
+function maleDetail() {
+  const band = bandVonId(DETAIL_ID);
+  if (!band) return;
+  const n = nachbarn();
+  $('detailPos').textContent = n.i >= 0 ? (n.i + 1) + ' / ' + n.liste.length : '';
+  $('detailVor').disabled = !n.vor;
+  $('detailNach').disabled = !n.nach;
+  if (detailUrl) { try { URL.revokeObjectURL(detailUrl); } catch (_) { /* */ } detailUrl = ''; }
+  let bild;
+  if (band.coverBlob instanceof Blob) {
+    detailUrl = URL.createObjectURL(band.coverBlob);
+    bild = `<img alt="Cover" src="${esc(detailUrl)}">`;
+  } else if (band.coverUrl) {
+    bild = `<img alt="Cover" src="${esc(band.coverUrl)}" referrerpolicy="no-referrer">`;
+  } else {
+    bild = `<div class="platz-cover">${esc(band.titel || band.reiheName || '')}</div>`;
+  }
+  $('detailCover').innerHTML = `<div class="cover">${bild}</div><span class="badge-nr">Nr. ${esc(band.nummer)}</span>${band.jahr ? `<span class="badge-jahr">${esc(band.jahr)}</span>` : ''}`;
+  $('detailTitel').textContent = band.titel || 'Titel: keine Angaben';
+  const reihe = band.reiheName || reiheVonCode(band.reiheCode).name;
+  $('detailMeta').textContent = [reihe, 'Nr. ' + band.nummer, band.jahr ? String(band.jahr) : 'Jahr: keine Angaben'].join(' · ');
+  maleSterne(band.bewertung || 0);
+  maleZustand(band.zustand || '');
+  $('feldNotiz').value = band.notiz || '';
+  $('feldKaufdatum').value = band.kaufdatum || '';
+  $('feldPreis').value = preisText(band.preis);
+  $('feldOrt').value = band.kaufort || '';
+  $('feldAnzahl').value = String(band.anzahl || 1);
+  $('detailGespeichert').textContent = '';
+  maleInhalt(band);
+}
+
+function maleSterne(wert) {
+  document.querySelectorAll('#detailSterne [data-stern]').forEach(b => {
+    const n = parseInt(b.dataset.stern, 10);
+    b.classList.toggle('an', n <= wert);
+    b.setAttribute('aria-checked', String(n === wert));
+  });
+  $('detailSterne').dataset.wert = String(wert);
+}
+function maleZustand(z) {
+  document.querySelectorAll('#detailZustand [data-zustand]').forEach(b => {
+    b.classList.toggle('an', b.dataset.zustand === z);
+    b.setAttribute('aria-checked', String(b.dataset.zustand === z));
+  });
+  $('zustandText').textContent = ZUSTAND_TEXT[z] || 'Noch kein Zustand gewählt.';
+}
+
+async function ladeInhaltTeil(teil) {
+  if (INHALT_CACHE.has(teil)) return INHALT_CACHE.get(teil);
+  const res = await fetch('data/inhalt/' + teil + '.json');
+  if (!res.ok) throw new Error('nicht ladbar');
+  const data = await res.json();
+  INHALT_CACHE.set(teil, data);
+  return data;
+}
+
+async function maleInhalt(band) {
+  const box = $('detailInhalt');
+  const id = band.id;
+  const t = indexEintrag(band);
+  if (!t || !t.ih) {
+    box.dataset.status = 'keine';
+    box.innerHTML = '<p class="inhalt-leer" data-testid="inhalt-keine">Inhalt: keine Angaben (Band nicht im Katalog).</p>';
+    return;
+  }
+  const bandLink = `<a class="band-link" data-testid="inducks-band" href="https://inducks.org/issue.php?c=${encodeURIComponent(t.ic)}" target="_blank" rel="noopener noreferrer">Band bei Inducks ansehen ↗</a>`;
+  box.dataset.status = 'laedt';
+  box.innerHTML = '<p class="inhalt-leer">Wird geladen …</p>';
+  let data;
+  try {
+    data = await ladeInhaltTeil(t.ih);
+  } catch (_) {
+    if (DETAIL_ID !== id) return;
+    box.dataset.status = 'offline';
+    box.innerHTML = '<p class="inhalt-leer" data-testid="inhalt-offline">Inhalt gerade nicht verfügbar (offline). Einmal mit Internet öffnen, dann geht es auch offline.</p>' + bandLink;
+    return;
+  }
+  if (DETAIL_ID !== id) return;
+  const liste = (data.baende && data.baende[t.ic]) || [];
+  if (!liste.length) {
+    box.dataset.status = 'leer';
+    box.innerHTML = '<p class="inhalt-leer" data-testid="inhalt-keine">Geschichten: keine Angaben.</p>' + bandLink;
+    return;
+  }
+  const li = liste.map((g, i) => {
+    const [, titel, code, seiten, art] = g;
+    const name = titel ? esc(titel) : 'keine Angaben';
+    const zusatz = [];
+    if (art === 'o') zusatz.push('Originaltitel');
+    if (art === 'a') zusatz.push('Titel aus anderer deutscher Ausgabe');
+    if (seiten) zusatz.push(seiten + ' S.');
+    zusatz.push(esc(code));
+    return `<li data-testid="geschichte"><span class="nr">${i + 1}.</span><span class="gt"><a href="https://inducks.org/story.php?c=${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer">${name}</a><span class="kl">${zusatz.join(' · ')}</span></span></li>`;
+  }).join('');
+  box.dataset.status = 'ok';
+  box.innerHTML = `<ol>${li}</ol>${bandLink}`;
+}
+
+function detailAenderung(teil, sofort) {
+  Object.assign(detailOffen, teil);
+  clearTimeout(detailTimer);
+  if (sofort) return detailSpeichernJetzt();
+  detailTimer = setTimeout(detailSpeichernJetzt, 500);
+  return Promise.resolve();
+}
+
+async function detailSpeichernJetzt() {
+  clearTimeout(detailTimer);
+  const teil = detailOffen;
+  detailOffen = {};
+  if (!DETAIL_ID || !Object.keys(teil).length) return;
+  const band = bandVonId(DETAIL_ID);
+  if (!band) return;
+  Object.assign(band, teil, { geaendertAm: new Date().toISOString() });
+  const { coverObjectUrl, ...rein } = band;
+  await ltbSpeichern(rein);
+  galerieVeraltet = true;
+  $('detailGespeichert').textContent = 'Gespeichert.';
+}
+
+function anzahlSetzen(n) {
+  const z = Math.max(1, Math.min(999, n || 1));
+  $('feldAnzahl').value = String(z);
+  detailAenderung({ anzahl: z }, true);
+}
+
+/* Bearbeiten: Nummer, Titel, Jahr, eigenes Foto */
+function oeffneBearbeiten() {
+  const band = bandVonId(DETAIL_ID);
+  if (!band) return;
+  bearbFoto = undefined;
+  $('bearbReihe').textContent = band.reiheName || reiheVonCode(band.reiheCode).name;
+  $('bearbNummer').value = band.nummer;
+  $('bearbTitel').value = band.titel || '';
+  $('bearbJahr').value = band.jahr ? String(band.jahr) : '';
+  $('bearbDoppel').hidden = true;
+  $('bearbKatalog').hidden = true;
+  $('bearbSpeichern').disabled = false;
+  $('bearbCover').value = '';
+  zeigeBearbFoto(band.coverBlob instanceof Blob ? band.coverBlob : null);
+  oeffneSheet('bearbeiten');
+}
+function zeigeBearbFoto(blob) {
+  const img = $('bearbVorschau');
+  if (img.dataset.url) { try { URL.revokeObjectURL(img.dataset.url); } catch (_) { /* */ } delete img.dataset.url; }
+  if (blob) {
+    const u = URL.createObjectURL(blob);
+    img.dataset.url = u;
+    img.src = u;
+    img.hidden = false;
+    $('bearbFotoWeg').hidden = false;
+  } else {
+    img.removeAttribute('src');
+    img.hidden = true;
+    $('bearbFotoWeg').hidden = true;
+  }
+}
+function pruefeBearbNummer() {
+  const band = bandVonId(DETAIL_ID);
+  if (!band) return;
+  const neu = $('bearbNummer').value.trim();
+  const key = ltbSchluessel(band.reiheCode, neu);
+  const doppel = !!neu && key !== band.schluessel && SAMMLUNG.some(b => b.schluessel === key && b.id !== band.id);
+  $('bearbDoppel').hidden = !doppel;
+  $('bearbSpeichern').disabled = doppel || !neu;
+  const kat = $('bearbKatalog');
+  if (neu && key !== band.schluessel) {
+    const t = sucheIndex(band.reiheCode, neu)[0];
+    if (t) {
+      kat.textContent = 'Im Katalog: «' + (t.t || 'ohne Titel') + '»' + (t.j ? ' (' + t.j + ')' : '') + '. Titel, Jahr und Cover werden übernommen.';
+      kat.hidden = false;
+      $('bearbTitel').value = t.t || '';
+      $('bearbJahr').value = t.j ? String(t.j) : '';
+    } else {
+      kat.textContent = 'Diese Nummer steht nicht im Katalog. Titel und Jahr bitte selbst prüfen.';
+      kat.hidden = false;
+    }
+  } else {
+    kat.hidden = true;
+  }
+}
+async function speichernBearbeiten(ev) {
+  ev.preventDefault();
+  const band = bandVonId(DETAIL_ID);
+  if (!band) return;
+  await detailSpeichernJetzt();
+  pruefeBearbNummer();
+  if ($('bearbSpeichern').disabled) return;
+  const nummerNeu = $('bearbNummer').value.trim();
+  const keyNeu = ltbSchluessel(band.reiheCode, nummerNeu);
+  const kopie = { ...band };
+  delete kopie.coverObjectUrl;
+  if (keyNeu !== band.schluessel) {
+    const t = sucheIndex(band.reiheCode, nummerNeu)[0];
+    kopie.nummer = t ? t.n : nummerNeu;
+    kopie.schluessel = ltbSchluessel(band.reiheCode, kopie.nummer);
+    kopie.datum = t ? (t.d || '') : '';
+    kopie.coverUrl = t ? coverUrl(t.c) : '';
+  }
+  kopie.titel = $('bearbTitel').value.trim();
+  const j = $('bearbJahr').value.trim();
+  kopie.jahr = /^\d{4}$/.test(j) ? parseInt(j, 10) : null;
+  if (bearbFoto === null) kopie.coverBlob = null;
+  else if (bearbFoto) {
+    try { kopie.coverBlob = await ltbFotoBegrenzen(bearbFoto); } catch (_) { toast('Das Foto konnte nicht gespeichert werden.'); return; }
+  }
+  kopie.geaendertAm = new Date().toISOString();
+  try {
+    await ltbSpeichern(kopie);
+  } catch (err) {
+    if (err && err.name === 'ConstraintError') {
+      $('bearbDoppel').hidden = false;
+      $('bearbSpeichern').disabled = true;
+    } else {
+      console.warn('Speichern fehlgeschlagen', err);
+      toast('Speichern fehlgeschlagen.');
+    }
+    return;
+  }
+  await ladenSammlungStill();
+  schliesseSheet('bearbeiten');
+  maleDetail();
+  toast('Änderungen gespeichert.');
+}
+
+function oeffneLoeschen() {
+  const band = bandVonId(DETAIL_ID);
+  if (!band) return;
+  $('loeschenText').textContent = (band.reiheName || '') + ' Nr. ' + band.nummer + (band.titel ? ' «' + band.titel + '»' : '') + ' wird aus der Sammlung entfernt. Das lässt sich nicht rückgängig machen.';
+  oeffneSheet('loeschen');
+}
+async function loeschenBestaetigt() {
+  const id = DETAIL_ID;
+  if (!id) return;
+  detailOffen = {};
+  await ltbLoeschen(id);
+  schliesseSheet('loeschen');
+  schliesseSheet('bearbeiten');
+  galerieVeraltet = true;
+  SAMMLUNG = SAMMLUNG.filter(b => b.id !== id);
+  await schliesseDetail();
+  await ladenSammlung();
+  $('scroller').scrollTop = galerieScroll;
+  toast('Band gelöscht.');
+}
+
+async function ladenSammlungStill() {
+  SAMMLUNG = await ltbAlle();
+  galerieVeraltet = true;
+}
+
+function bindDetail() {
+  $('galerieGrid').addEventListener('click', ev => {
+    const k = ev.target.closest('.karte');
+    if (k && k.dataset.id) oeffneDetail(k.dataset.id);
+  });
+  $('detailZurueck').addEventListener('click', schliesseDetail);
+  $('detailVor').addEventListener('click', () => blaettern(-1));
+  $('detailNach').addEventListener('click', () => blaettern(1));
+  $('detailBearbeiten').addEventListener('click', oeffneBearbeiten);
+  $('detailSterne').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-stern]');
+    if (!b) return;
+    let w = parseInt(b.dataset.stern, 10);
+    if (w === parseInt($('detailSterne').dataset.wert || '0', 10)) w = 0; // nochmals tippen = zurücksetzen
+    maleSterne(w);
+    detailAenderung({ bewertung: w }, true);
+  });
+  $('detailZustand').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-zustand]');
+    if (!b) return;
+    const band = bandVonId(DETAIL_ID);
+    const z = band && band.zustand === b.dataset.zustand ? '' : b.dataset.zustand;
+    maleZustand(z);
+    detailAenderung({ zustand: z }, true);
+  });
+  $('feldNotiz').addEventListener('input', ev => detailAenderung({ notiz: ev.target.value }));
+  $('feldNotiz').addEventListener('change', ev => detailAenderung({ notiz: ev.target.value }, true));
+  $('feldOrt').addEventListener('input', ev => detailAenderung({ kaufort: ev.target.value.trim() }));
+  $('feldOrt').addEventListener('change', ev => detailAenderung({ kaufort: ev.target.value.trim() }, true));
+  $('feldKaufdatum').addEventListener('change', ev => detailAenderung({ kaufdatum: ev.target.value || '' }, true));
+  const preis = (sofort) => {
+    const r = preisLesen($('feldPreis').value);
+    if (!r.ok) { $('detailGespeichert').textContent = 'Preis bitte als Zahl, z. B. 4.50'; return; }
+    detailAenderung({ preis: r.wert }, sofort);
+  };
+  $('feldPreis').addEventListener('input', () => preis(false));
+  $('feldPreis').addEventListener('change', () => { preis(true); const r = preisLesen($('feldPreis').value); if (r.ok) $('feldPreis').value = preisText(r.wert); });
+  $('feldAnzahl').addEventListener('change', ev => anzahlSetzen(parseInt(ev.target.value, 10)));
+  $('anzahlMinus').addEventListener('click', () => anzahlSetzen((parseInt($('feldAnzahl').value, 10) || 1) - 1));
+  $('anzahlPlus').addEventListener('click', () => anzahlSetzen((parseInt($('feldAnzahl').value, 10) || 1) + 1));
+  // Wischen links/rechts
+  let sx = 0, sy = 0, st = 0, aktiv = false;
+  const flaeche = $('detailScroll');
+  flaeche.addEventListener('touchstart', ev => {
+    if (ev.touches.length !== 1 || ev.target.closest('input,textarea')) { aktiv = false; return; }
+    aktiv = true; sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; st = Date.now();
+  }, { passive: true });
+  flaeche.addEventListener('touchend', ev => {
+    if (!aktiv) return;
+    aktiv = false;
+    const t = ev.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * 0.6 && Date.now() - st < 800) blaettern(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  document.addEventListener('keydown', ev => {
+    if ($('detail').hidden || eingabeAktiv() || document.querySelector('.sheet:not([hidden])')) return;
+    if (ev.key === 'ArrowLeft') blaettern(-1);
+    else if (ev.key === 'ArrowRight') blaettern(1);
+    else if (ev.key === 'Escape') schliesseDetail();
+  });
+  // Bearbeiten
+  $('bearbNummer').addEventListener('input', pruefeBearbNummer);
+  $('bearbCover').addEventListener('change', ev => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    bearbFoto = f;
+    zeigeBearbFoto(f);
+  });
+  $('bearbFotoWeg').addEventListener('click', () => { bearbFoto = null; $('bearbCover').value = ''; zeigeBearbFoto(null); });
+  $('formBearbeiten').addEventListener('submit', speichernBearbeiten);
+  $('bearbLoeschen').addEventListener('click', oeffneLoeschen);
+  $('loeschenJa').addEventListener('click', loeschenBestaetigt);
+}
+
 async function ladenSammlung() {
   objektUrlsFreigeben();
   SAMMLUNG = await ltbAlle();
@@ -500,7 +941,9 @@ function bind() {
 }
 
 async function start() {
+  bindLayout();
   bind();
+  bindDetail();
   indexBereit = ladeIndex()
     .then(() => { fuelleReihen(); })
     .catch(() => { toast('Katalogindex konnte nicht geladen werden.'); });
@@ -508,7 +951,7 @@ async function start() {
   await ladenSammlung();
   try { await registerSW(); } catch (_) { /* lokal ohne SW ist ok */ }
   window.__ltbTest = {
-    version: 'v3',
+    version: 'v4',
     ready: Promise.resolve(true),
     baende: () => SAMMLUNG.slice(),
     sort: () => SORT,
@@ -520,7 +963,11 @@ async function start() {
     leeren: async () => { await ltbLeeren(); await ladenSammlung(); },
     maxPhotoBytes: LTB_MAX_PHOTO_BYTES,
     photoMaxKante: LTB_PHOTO_MAX_KANTE,
-    index: () => INDEX
+    index: () => INDEX,
+    oeffneDetail,
+    detailId: () => DETAIL_ID,
+    detailSpeichernJetzt,
+    neuLaden: ladenSammlung
   };
 }
 

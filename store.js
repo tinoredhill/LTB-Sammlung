@@ -150,11 +150,13 @@ async function ltbExportObjekt(baende) {
       kopie.coverDataUrl = await ltbBlobZuDataUrl(b.coverBlob);
     }
     delete kopie.coverBlob;
+    delete kopie.coverObjectUrl;
     liste.push(kopie);
   }
   return {
     typ: 'ltb-sicherung',
-    version: 1,
+    version: 2, // v4: zusätzliche Felder zustand, notiz, kaufdatum, preis, kaufort, anzahl, bewertung
+    app: 'v4',
     exportiertAm: new Date().toISOString(),
     baende: liste
   };
@@ -174,6 +176,7 @@ async function ltbImportObjekt(obj, ersetzen) {
       try { band.coverBlob = ltbDataUrlZuBlob(band.coverDataUrl); } catch (_) { /* ignorieren */ }
     }
     delete band.coverDataUrl;
+    delete band.coverObjectUrl;
     if (!band.id) band.id = ltbId();
     if (!band.schluessel) band.schluessel = ltbSchluessel(band.reiheCode, band.nummer);
     if (keys.has(band.schluessel)) continue;
