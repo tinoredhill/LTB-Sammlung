@@ -200,3 +200,112 @@ html{background-color:var(--paper)}
 .loeschen-text{font-size:17px;text-align:center;margin:0 0 8px}
 #bearbDoppel[hidden],#bearbKatalog[hidden],#bearbVorschau[hidden],#bearbFotoWeg[hidden]{display:none !important}
 .karte{cursor:pointer}
+
+/* ---------- v5 ---------- */
+/* Felder bleiben in ihrer Karte – auch das iOS-Datumsfeld (eigene Mindestbreite, zentrierter Wert) */
+.feld input,.feld select,.feld textarea{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.feld{min-width:0}
+.feld input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;line-height:1.2;min-height:46px;height:46px;padding-top:0;padding-bottom:0}
+.feld input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.feld input[type=date]::-webkit-datetime-edit{padding:0}
+.feld input[type=date]::-webkit-calendar-picker-indicator{margin:0}
+.kasten{min-width:0}
+.anzahl input{flex:0 0 80px}
+
+/* Galerie: Stern mit Bewertung oben rechts */
+.badge-stern{position:absolute;top:5px;right:5px;z-index:2;display:flex;align-items:center;gap:2px;height:20px;padding:0 6px 0 5px;background:var(--navy);color:#F9BF04;border:1.5px solid var(--paper);border-radius:99px;font-weight:800;font-size:12.5px;line-height:1;white-space:nowrap}
+
+/* Werkzeugzeile (Suche, Sortierung) nur in der Galerie */
+#app:not([data-view="galerie"]) .werkzeug,#app:not([data-view="galerie"]) .sort-menu{display:none}
+
+/* Register-Bausteine */
+.view .kasten{margin-left:4.6%;margin-right:4.6%}
+.register-kopf{margin-top:10px}
+.register-titel{margin:0 0 8px;font-weight:800;font-style:italic;font-size:26px;line-height:1.1}
+.zusammenfassung{margin:6px 0 8px;font-weight:700;font-size:16px}
+.umschalter{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.umschalter button{font:inherit;font-weight:700;font-size:16px;color:var(--navy);background:var(--paper);border:2px solid var(--navy);border-radius:10px;min-height:42px;cursor:pointer}
+.umschalter button.an{background:var(--navy);color:var(--paper)}
+.herz,.herz-zeichen{color:var(--red)}
+.umschalter button.an .herz-zeichen{color:#FF8A80}
+#flReiheFeld[hidden]{display:none}
+.fl-block{padding:0;margin-bottom:10px}
+.fl-block summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;font-weight:800;font-size:17px}
+.fl-block summary::-webkit-details-marker{display:none}
+.fl-block summary::after{content:"";width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid var(--navy);flex:0 0 auto;transition:transform .15s}
+.fl-block[open] summary::after{transform:rotate(180deg)}
+.fl-bereich{flex:1 1 auto}
+.fl-zahl{font-weight:700;font-size:15px}
+.nummern{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;padding:0 12px 12px}
+.nr-chip{position:relative;font:inherit;font-weight:800;font-size:16px;color:var(--navy);background:var(--paper);border:2px solid var(--navy);border-radius:9px;min-height:40px;padding:0 2px;cursor:pointer;box-shadow:1.5px 1.5px 0 rgba(27,42,74,.35)}
+.nr-chip.wunsch{background:#FBE1DC}
+.nr-chip .herz{position:absolute;top:-7px;right:-4px;font-size:14px;line-height:1}
+.liste-kasten{padding:4px 12px}
+.wunsch-zeile,.stat-zeile{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--navy);background:transparent;border:0;border-top:1.5px dashed rgba(27,42,74,.35);padding:8px 0;cursor:pointer}
+.wunsch-zeile:first-child,.stat-zeile:first-child{border-top:0}
+.wz-cover img,.wz-cover .mini-platz{width:46px;height:62px;object-fit:cover;object-position:center top;border:2px solid var(--navy);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;text-align:center;background:var(--paper)}
+.wz-text{display:flex;flex-direction:column;min-width:0}
+.wz-nr{font-weight:800;font-size:16px}
+.wz-titel{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wz-jahr{font-size:13px;opacity:.8}
+.leer-kasten{text-align:center;padding:16px 14px}
+.leer-kasten p{margin:0 0 6px;font-weight:700}
+.klein{font-size:13px;font-weight:500;opacity:.85}
+.leer-text .klein,.leer-kasten .klein{font-weight:500}
+.leer-satz{margin:0 0 8px;font-size:15px}
+/* Fehlt-Blatt */
+.fehlt-band,.floh-band{display:flex;gap:12px;align-items:center;margin:0 0 10px}
+.fehlt-cover img,.fehlt-cover .mini-platz{width:96px;height:140px;object-fit:cover;object-position:center top;border:3px solid var(--navy);border-radius:8px;box-shadow:3px 3px 0 var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;background:var(--paper-hi)}
+.fehlt-text p{margin:0 0 4px;font-size:16px}
+.fehlt-text .t,.floh-text .t{font-weight:800;font-size:18px;line-height:1.2}
+.fehlt-status{font-weight:700}
+.fehlt-status.wunsch{color:var(--red)}
+/* Statistik */
+.kennzahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:6px 0 8px}
+.kennzahlen div{background:var(--paper);border:2px solid var(--navy);border-radius:12px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;min-width:0}
+.kennzahlen b{font-weight:800;font-size:22px;line-height:1.1;white-space:nowrap}
+.kennzahlen span{font-size:13px;font-weight:700}
+.kasten h4{margin:10px 0 4px;font-weight:800;font-size:16px}
+.reihe-fortschritt{margin:0 0 10px}
+.rf-kopf{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px;margin-bottom:3px}
+.fortschritt-leiste.klein{height:14px;min-height:14px;margin:0}
+.balken-zeile{display:grid;grid-template-columns:100px minmax(0,1fr) 30px;align-items:center;gap:8px;margin:0 0 6px;font-weight:700;font-size:15px}
+.balken-zeile .bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--navy)}
+.balken{height:16px;border:2px solid var(--navy);border-radius:99px;background:#FCF2DA;overflow:hidden}
+.balken span{display:block;height:100%;background:#F9BF04}
+.balken-zeile .bz{text-align:right}
+.gross-zahl{font-weight:800;font-size:20px;margin:0 0 8px}
+.sz-nr{font-weight:800;font-size:15px;white-space:nowrap}
+.sz-titel{flex:1 1 auto;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sz-rechts{font-weight:800;font-size:15px;white-space:nowrap}
+/* Flohmarkt */
+.floh-karte{margin-top:10px;padding-bottom:4px}
+.floh-zeile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:end}
+.floh-nr input.floh-nummer{font-size:40px;font-weight:800;height:64px;min-height:64px;padding:0 12px;text-align:center;letter-spacing:.02em}
+.floh-nr input.floh-nummer::placeholder{font-size:24px;font-weight:700;opacity:.5}
+.floh-reihe select{height:64px}
+.floh-ergebnis{padding-top:10px}
+.floh-status{margin:0 0 10px;font-weight:800;font-style:italic;font-size:28px;line-height:1.1;text-align:center;padding:8px 6px;border:3px solid var(--navy);border-radius:14px;background:var(--paper)}
+.floh-ergebnis[data-status="hast"] .floh-status{background:var(--navy);color:var(--paper)}
+.floh-ergebnis[data-status="doppelt"] .floh-status{background:var(--navy);color:#F9BF04}
+.floh-ergebnis[data-status="wunsch"] .floh-status{background:#F9BF04;color:var(--navy)}
+.floh-ergebnis[data-status="fehlt"] .floh-status{background:#FBE1DC;color:#8A1C1C}
+.floh-cover img,.floh-cover .mini-platz{width:62px;height:88px;object-fit:cover;object-position:center top;border:2.5px solid var(--navy);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;text-align:center;background:var(--paper-hi)}
+.floh-text{min-width:0}
+.floh-text p{margin:0 0 3px}
+.floh-meta{font-weight:700;font-size:15px}
+.floh-gekauft{width:100%;margin-bottom:8px}
+.floh-tipp{text-align:center;font-weight:700;margin:14px 6%}
+.floh-ergebnis[hidden],.floh-tipp[hidden]{display:none}
+#app.floh-fokus[data-view="flohmarkt"] #view-flohmarkt{padding-bottom:460px}
+/* Flohmarkt mit offener Tastatur: kompakter, damit Feld, Ergebnis und «Gekauft» über der Tastatur Platz haben (auch iPhone SE) */
+#app.floh-fokus .floh-karte h2{display:none}
+#app.floh-fokus .floh-karte{padding-top:8px;padding-bottom:0;margin-top:6px}
+#app.floh-fokus .floh-karte .feld{margin-bottom:8px}
+#app.floh-fokus .floh-nr input.floh-nummer{height:54px;min-height:54px;font-size:36px}
+#app.floh-fokus .floh-reihe select{height:54px;min-height:54px}
+#app.floh-fokus .floh-ergebnis{padding-top:8px;padding-bottom:8px}
+#app.floh-fokus .floh-status{font-size:24px;padding:4px 6px;margin-bottom:8px}
+#app.floh-fokus .floh-band{margin-bottom:8px}
+#app.floh-fokus .floh-cover img,#app.floh-fokus .floh-cover .mini-platz{width:44px;height:62px}
+#app.floh-fokus .floh-gekauft{min-height:46px;margin-bottom:0}

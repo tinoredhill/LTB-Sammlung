@@ -62,7 +62,7 @@
     </defs>
   </svg>
 
-  <div id="app">
+  <div id="app" data-view="galerie">
     <div class="statusleiste" aria-hidden="true" data-testid="statusleiste"></div>
     <div class="scroller" id="scroller" data-testid="scroller">
     <header class="kopf" data-testid="kopf">
@@ -111,13 +111,49 @@
         <div id="galerieGrid" class="galerie-grid"></div>
       </section>
       <section id="view-fehlliste" class="view" data-testid="view-fehlliste" data-view="fehlliste" hidden>
-        <div class="platzhalter" data-testid="platzhalter-fehlliste"><h2>Fehlliste</h2><p>Dieser Bereich kommt nach der Abnahme.</p></div>
+        <div class="kasten register-kopf">
+          <h2 class="register-titel">Fehlliste</h2>
+          <div class="umschalter" role="tablist" data-testid="fl-filter">
+            <button type="button" role="tab" data-filter="fehlt" class="an" data-testid="fl-filter-fehlt">Alle fehlenden</button>
+            <button type="button" role="tab" data-filter="wunsch" data-testid="fl-filter-wunsch">Wunschliste <span class="herz-zeichen" aria-hidden="true">♥</span></button>
+          </div>
+          <label class="feld" id="flReiheFeld">
+            <span>Reihe</span>
+            <select id="flReihe" data-testid="fl-reihe"></select>
+          </label>
+          <p id="flZusammenfassung" class="zusammenfassung" data-testid="fl-zusammenfassung"></p>
+        </div>
+        <div id="flBloecke" data-testid="fl-bloecke"></div>
       </section>
       <section id="view-statistik" class="view" data-testid="view-statistik" data-view="statistik" hidden>
-        <div class="platzhalter" data-testid="platzhalter-statistik"><h2>Statistik</h2><p>Dieser Bereich kommt nach der Abnahme.</p></div>
+        <div id="statInhalt" data-testid="stat-inhalt"></div>
       </section>
       <section id="view-flohmarkt" class="view" data-testid="view-flohmarkt" data-view="flohmarkt" hidden>
-        <div class="platzhalter" data-testid="platzhalter-flohmarkt"><h2>Flohmarkt</h2><p>Dieser Bereich kommt nach der Abnahme.</p></div>
+        <div id="flohKarte" class="kasten floh-karte">
+          <h2 class="register-titel">Flohmarkt</h2>
+          <div class="floh-zeile">
+            <label class="feld floh-reihe">
+              <span>Reihe</span>
+              <select id="flohReihe" data-testid="floh-reihe"></select>
+            </label>
+            <label class="feld floh-nr">
+              <span>Nummer</span>
+              <input id="flohNummer" data-testid="floh-nummer" class="floh-nummer" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Nr.">
+            </label>
+          </div>
+        </div>
+        <div id="flohErgebnis" class="kasten floh-ergebnis" data-testid="floh-ergebnis" hidden>
+          <p id="flohStatus" class="floh-status" data-testid="floh-status"></p>
+          <div class="floh-band">
+            <div id="flohCover" class="floh-cover"></div>
+            <div class="floh-text">
+              <p id="flohTitel" class="t" data-testid="floh-titel"></p>
+              <p id="flohMeta" class="floh-meta"></p>
+            </div>
+          </div>
+          <button type="button" id="flohGekauft" class="btn prim floh-gekauft" data-testid="floh-gekauft">Gekauft</button>
+        </div>
+        <p id="flohTipp" class="floh-tipp" data-testid="floh-tipp">Nummer eintippen, das Ergebnis erscheint sofort.</p>
       </section>
     </main>
     </div>
@@ -325,6 +361,27 @@
       <div class="sheet-aktionen">
         <button type="button" class="btn gefahr-voll" id="loeschenJa" data-testid="loeschen-ja">Ja, löschen</button>
         <button type="button" class="btn ghost" data-close="loeschen" data-testid="loeschen-nein">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sheet-fehlt" class="sheet" hidden data-testid="fehlt-sheet">
+    <div class="sheet-bg" data-close="fehlt"></div>
+    <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="fehltTitel">
+      <div class="sheet-grip"></div>
+      <h2 id="fehltTitel" data-testid="fehlt-titel"></h2>
+      <div class="fehlt-band">
+        <div id="fehltCover" class="fehlt-cover" data-testid="fehlt-cover"></div>
+        <div class="fehlt-text">
+          <p id="fehltName" class="t" data-testid="fehlt-name"></p>
+          <p id="fehltJahr"></p>
+          <p id="fehltStatus" class="fehlt-status" data-testid="fehlt-status"></p>
+        </div>
+      </div>
+      <div class="sheet-aktionen">
+        <button type="button" class="btn prim" id="fehltErfassen" data-testid="fehlt-erfassen">Als vorhanden erfassen</button>
+        <button type="button" class="btn ghost" id="fehltWunsch" data-testid="fehlt-wunsch">Auf die Wunschliste</button>
+        <button type="button" class="btn ghost" data-close="fehlt">Schliessen</button>
       </div>
     </div>
   </div>

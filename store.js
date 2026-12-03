@@ -1,13 +1,16 @@
 'use strict';
 
 const LTB_DB_NAME = 'ltb-sammlung';
-const LTB_DB_VER = 1;
+const LTB_DB_VER = 2; // v5: zusätzlicher Speicher «wunsch»; «baende» bleibt unverändert
 const LTB_STORE = 'baende';
+const LTB_WUNSCH = 'wunsch';
 const LTB_MAX_PHOTO_BYTES = 300 * 1024;
 const LTB_PHOTO_TARGET = 200 * 1024;
 const LTB_PHOTO_MAX_KANTE = 1200;
 
+let _ltbDb = null;
 function ltbOpenDb() {
+  if (_ltbDb) return Promise.resolve(_ltbDb);
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(LTB_DB_NAME, LTB_DB_VER);
     req.onupgradeneeded = () => {
@@ -16,16 +19,25 @@ function ltbOpenDb() {
         const st = db.createObjectStore(LTB_STORE, { keyPath: 'id' });
         st.createIndex('schluessel', 'schluessel', { unique: true });
       }
+      if (!db.objectStoreNames.contains(LTB_WUNSCH)) {
+        db.createObjectStore(LTB_WUNSCH, { keyPath: 'schluessel' });
+      }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => { db.close(); _ltbDb = null; };
+      _ltbDb = db;
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
+    req.onblocked = () => { /* alte Verbindung (z. B. zweiter Tab) schliesst sich beim Neuladen */ };
   });
 }
 
-function ltbTx(db, mode, fn) {
+function ltbTx(db, mode, fn, store) {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(LTB_STORE, mode);
-    const st = tx.objectStore(LTB_STORE);
+    const tx = db.transaction(store || LTB_STORE, mode);
+    const st = tx.objectStore(store || LTB_STORE);
     const out = fn(st);
     tx.oncomplete = () => resolve(out);
     tx.onerror = () => reject(tx.error);
@@ -57,6 +69,27 @@ async function ltbLoeschen(id) {
 async function ltbLeeren() {
   const db = await ltbOpenDb();
   await ltbTx(db, 'readwrite', st => st.clear());
+}
+
+/* Wunschliste (v5): Einträge { schluessel, reiheCode, nummer, seit } */
+async function ltbWunschAlle() {
+  const db = await ltbOpenDb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(LTB_WUNSCH, 'readonly').objectStore(LTB_WUNSCH).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function ltbWunschSetzen(reiheCode, nummer, an) {
+  const db = await ltbOpenDb();
+  const schluessel = ltbSchluessel(reiheCode, nummer);
+  await ltbTx(db, 'readwrite', st => an
+    ? st.put({ schluessel, reiheCode, nummer: String(nummer), seit: new Date().toISOString() })
+    : st.delete(schluessel), LTB_WUNSCH);
+}
+async function ltbWunschLeeren() {
+  const db = await ltbOpenDb();
+  await ltbTx(db, 'readwrite', st => st.clear(), LTB_WUNSCH);
 }
 
 function ltbNormNummer(n) {
@@ -142,7 +175,7 @@ async function ltbFotoBegrenzen(datei) {
   return out;
 }
 
-async function ltbExportObjekt(baende) {
+async function ltbExportObjekt(baende, wunschliste) {
   const liste = [];
   for (const b of baende) {
     const kopie = { ...b };
@@ -155,10 +188,11 @@ async function ltbExportObjekt(baende) {
   }
   return {
     typ: 'ltb-sicherung',
-    version: 2, // v4: zusätzliche Felder zustand, notiz, kaufdatum, preis, kaufort, anzahl, bewertung
-    app: 'v4',
+    version: 3, // v4: zustand, notiz, kaufdatum, preis, kaufort, anzahl, bewertung; v5: wunschliste
+    app: 'v5',
     exportiertAm: new Date().toISOString(),
-    baende: liste
+    baende: liste,
+    wunschliste: (wunschliste || []).map(w => ({ schluessel: w.schluessel, reiheCode: w.reiheCode, nummer: w.nummer, seit: w.seit || '' }))
   };
 }
 
@@ -184,5 +218,12 @@ async function ltbImportObjekt(obj, ersetzen) {
     keys.add(band.schluessel);
     dazu += 1;
   }
+  if (Array.isArray(obj.wunschliste)) {
+    if (ersetzen) await ltbWunschLeeren();
+    for (const w of obj.wunschliste) {
+      if (!w || !w.reiheCode || w.nummer === undefined) continue;
+      await ltbWunschSetzen(w.reiheCode, w.nummer, true);
+    }
+  } // alte Sicherung ohne Wunschliste: bestehende Wunschliste bleibt
   return dazu;
 }
