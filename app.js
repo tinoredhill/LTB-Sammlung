@@ -82,18 +82,25 @@ function sortiere(liste) {
     }
     return c * dir;
   });
+  // Ziffernsuche: exakte Nummer zuerst, übrige Reihenfolge bleibt (stabil)
+  const q = SUCHE.trim();
+  if (/^\d+$/.test(q)) {
+    arr.sort((a, b) => (String(a.nummer) === q ? 0 : 1) - (String(b.nummer) === q ? 0 : 1));
+  }
   return arr;
 }
 
 function filtere(liste) {
-  const q = SUCHE.trim().toLocaleLowerCase('de');
-  if (!q) return liste;
-  return liste.filter(b => {
-    return String(b.nummer).toLocaleLowerCase('de').includes(q)
-      || (b.titel || '').toLocaleLowerCase('de').includes(q)
-      || String(b.jahr || '').includes(q)
-      || (b.reiheName || '').toLocaleLowerCase('de').includes(q);
-  });
+  const roh = SUCHE.trim();
+  if (!roh) return liste;
+  if (/^\d+$/.test(roh)) {
+    return liste.filter(b => String(b.nummer).startsWith(roh));
+  }
+  const q = ss(roh).toLocaleLowerCase('de');
+  return liste.filter(b =>
+    ss(b.titel || '').toLocaleLowerCase('de').includes(q)
+    || ss(b.reiheName || '').toLocaleLowerCase('de').includes(q)
+  );
 }
 
 function sucheIndex(reiheCode, nummer) {

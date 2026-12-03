@@ -1,5 +1,5 @@
 'use strict';
-const C = 'ltb-v5';
+const C = 'ltb-v5a';
 const F = [
   './',
   'index.html',

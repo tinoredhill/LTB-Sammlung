@@ -9,7 +9,7 @@ Private PWA für eine Sammlung Lustiger Taschenbücher. Daten bleiben nur auf de
 
 ## Register
 
-- **Galerie**: alle erfassten Bände, Suche nach Nummer, Sortierung; Sterne zeigen die eigene Bewertung.
+- **Galerie**: alle erfassten Bände; die Suche filtert bei Ziffern nach dem Anfang der Nummer (z. B. «1» trifft 1, 100, 113), sonst nach Titel und Reihe. Sortierung; Sterne zeigen die eigene Bewertung.
 - **Fehlliste**: fehlende Nummern einer Reihe in Hunderterblöcken; Nummer antippen zeigt Cover und Titel aus dem Katalog, «Als vorhanden erfassen» oder «Auf die Wunschliste» (Herz). Filter «Wunschliste ♥».
 - **Statistik**: Bände und Exemplare, Fortschritt pro Reihe, Bände pro Jahrzehnt, Bewertung, Zustand, Ausgaben, Doppelte.
 - **Flohmarkt**: Nummer eintippen und sofort sehen: «Hast du schon», «Doppelt», «Auf der Wunschliste!» oder «Fehlt noch»; Knopf «Gekauft» erfasst den Band bzw. zählt ein Exemplar dazu.
