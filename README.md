@@ -20,4 +20,8 @@ Cover-Bilder werden zur Laufzeit über den Inducks-Bilddienst (`hr.php`) angezei
 
 ## Schriften
 
-Bangers und Nunito, SIL Open Font License 1.1, liegen lokal im Ordner `fonts/`.
+Barlow, SIL Open Font License 1.1, liegen lokal im Ordner `fonts/`.
+
+## Kopffigur
+
+Die Entenfigur im Kopf (`img/kopffigur-2x.webp`, `img/kopffigur-3x.webp`) ist eine freigestellte Vorlage, die an eine Disney-Figur angelehnt ist. Der Betreiber trägt dafür selbst die Verantwortung (öffentliche Seite, Urheberrecht).

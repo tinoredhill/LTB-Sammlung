@@ -114,11 +114,11 @@ function karteHtml(band) {
   } else if (band.coverUrl) {
     bild = `<img alt="" src="${esc(band.coverUrl)}" loading="lazy" referrerpolicy="no-referrer">`;
   } else {
-    const t = esc(band.titel || band.reiheName || '');
-    bild = `<div class="platz-cover">${t}</div>`;
+    const tt = esc(band.titel || band.reiheName || '');
+    bild = `<div class="platz-cover">${tt}</div>`;
   }
   return `<article class="karte" data-testid="band-karte" data-reihe="${esc(band.reiheCode)}" data-nummer="${esc(band.nummer)}" data-id="${esc(band.id)}">
-    ${bild}
+    <div class="cover">${bild}</div>
     <span class="badge-nr">${esc(nr)}</span>
     ${jahr ? `<span class="badge-jahr">${esc(jahr)}</span>` : ''}
   </article>`;
@@ -156,16 +156,19 @@ function baendeMitUrls(liste) {
 
 function maleGalerie() {
   const leer = $('galerieLeer');
+  const leerText = $('galerieLeerText');
   const grid = $('galerieGrid');
   const sichtbar = sortiere(filtere(SAMMLUNG));
   const mitUrl = baendeMitUrls(sichtbar);
   if (SAMMLUNG.length === 0) {
     leer.hidden = false;
-    leer.textContent = 'Noch keine Bände. Tippe auf Plus, um den ersten Band zu erfassen.';
+    leerText.textContent = 'Noch keine Bände. Tippe auf Plus, um den ersten Band zu erfassen.';
+    $('leerTipp').hidden = false;
     grid.innerHTML = '';
   } else if (sichtbar.length === 0) {
     leer.hidden = false;
-    leer.textContent = 'Kein Treffer für diese Suche.';
+    leerText.textContent = 'Kein Treffer für diese Suche.';
+    $('leerTipp').hidden = true;
     grid.innerHTML = '';
   } else {
     leer.hidden = true;
@@ -174,15 +177,20 @@ function maleGalerie() {
   maleFortschritt();
 }
 
+function prozentText(p) {
+  if (p <= 0) return '0 %';
+  const r = p < 10 ? Math.round(p * 10) / 10 : Math.round(p);
+  return String(r).replace('.', ',').replace(/^0,0$/, '0') + ' %';
+}
+
 function maleFortschritt() {
   const n = SAMMLUNG.length;
   $('bandZahl').textContent = n === 1 ? '1 Band' : n + ' Bände';
   const ltbKatalog = INDEX.reihen.find(r => r.code === 'de/LTB');
   const total = ltbKatalog ? ltbKatalog.anzahl : 0;
   const owned = SAMMLUNG.filter(b => b.reiheCode === 'de/LTB').length;
-  const pctRaw = total ? (owned * 100 / total) : 0;
-  const pct = Math.min(100, pctRaw);
-  $('fortschrittPct').textContent = total ? (owned + ' / ' + total) : '0 %';
+  const pct = total ? Math.min(100, owned * 100 / total) : 0;
+  $('fortschrittPct').textContent = prozentText(pct);
   $('fortschrittFill').style.width = (owned && pct < 2 ? 2 : pct) + '%';
   $('fortschrittBar').setAttribute('aria-valuenow', String(Math.round(pct)));
 }
@@ -236,6 +244,22 @@ function resetErfassen() {
   $('btnSpeichern').disabled = false;
   manuellOffen = false;
   coverDatei = null;
+  nummerModus(false);
+}
+
+function nummerModus(buchstaben) {
+  const f = $('feldNummer');
+  if (buchstaben) {
+    f.setAttribute('inputmode', 'text');
+    f.removeAttribute('pattern');
+    f.setAttribute('autocapitalize', 'characters');
+    $('btnBuchstaben').textContent = 'Nur Ziffern (Zahlentastatur)';
+  } else {
+    f.setAttribute('inputmode', 'numeric');
+    f.setAttribute('pattern', '[0-9]*');
+    f.setAttribute('autocapitalize', 'off');
+    $('btnBuchstaben').textContent = 'Nummer mit Buchstaben oder Bindestrich (z. B. 598A)';
+  }
 }
 
 async function pruefeEingabe() {
@@ -393,8 +417,15 @@ async function importieren(datei) {
   }
 }
 
+let swNeuLaden = false;
 function registerSW() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+  const hatteController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hatteController || swNeuLaden) return;
+    swNeuLaden = true;
+    location.reload();
+  });
   return navigator.serviceWorker.register('sw.js', { scope: '/LTB-Sammlung/' });
 }
 
@@ -435,6 +466,10 @@ function bind() {
     $('btnSort').setAttribute('aria-expanded', 'false');
     maleGalerie();
   });
+  $('btnBuchstaben').addEventListener('click', () => {
+    nummerModus($('feldNummer').getAttribute('inputmode') !== 'text');
+    $('feldNummer').focus();
+  });
   $('feldReihe').addEventListener('change', pruefeEingabe);
   $('feldNummer').addEventListener('input', () => { pruefeEingabe(); });
   $('btnManuell').addEventListener('click', () => {
@@ -473,6 +508,7 @@ async function start() {
   await ladenSammlung();
   try { await registerSW(); } catch (_) { /* lokal ohne SW ist ok */ }
   window.__ltbTest = {
+    version: 'v2',
     ready: Promise.resolve(true),
     baende: () => SAMMLUNG.slice(),
     sort: () => SORT,

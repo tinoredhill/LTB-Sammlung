@@ -1,5 +1,5 @@
 'use strict';
-const C = 'ltb-v1';
+const C = 'ltb-v2';
 const F = [
   './',
   'index.html',
@@ -8,11 +8,12 @@ const F = [
   'store.js',
   'manifest.webmanifest',
   'data/ltb_index.json',
-  'fonts/bangers-latin-400-normal.woff2',
-  'fonts/nunito-latin-400-normal.woff2',
-  'fonts/nunito-latin-700-normal.woff2',
-  'fonts/nunito-latin-ext-400-normal.woff2',
-  'fonts/nunito-latin-ext-700-normal.woff2',
+  'fonts/barlow-latin-500-normal.woff2',
+  'fonts/barlow-latin-700-normal.woff2',
+  'fonts/barlow-latin-700-italic.woff2',
+  'fonts/barlow-latin-800-italic.woff2',
+  'img/kopffigur-2x.webp',
+  'img/kopffigur-3x.webp',
   'icons/apple-touch-icon-180.png',
   'icons/favicon-16.png',
   'icons/favicon-32.png',
