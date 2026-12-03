@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffd200">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="LTB-Sammlung">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+  <link rel="icon" href="icons/favicon.ico" sizes="any">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/bangers-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <title>Meine LTB-Sammlung</title>
+</head>
+<body>
+  <div id="app">
+    <header class="kopf">
+      <div class="logo-burst">
+        <p class="logo-meine">Meine</p>
+        <h1><span class="logo-ltb">LTB</span><span class="logo-sammlung">-Sammlung</span></h1>
+      </div>
+      <button type="button" class="btn-sicherung" id="btnSicherung" data-testid="btn-sicherung" aria-label="Sicherung">Sicherung</button>
+    </header>
+
+    <section class="fortschritt-karte" aria-label="Fortschritt">
+      <div class="fortschritt-zeile">
+        <span id="bandZahl" data-testid="band-zahl">0 Bände</span>
+        <span id="fortschrittPct" data-testid="fortschritt-pct">0 %</span>
+      </div>
+      <div class="fortschritt-leiste" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="fortschrittBar">
+        <span id="fortschrittFill"></span>
+      </div>
+      <p class="fortschritt-hint">Hauptreihe LTB, bezogen auf den Katalog</p>
+      <p class="ios-mini" data-testid="ios-hinweis">Wenn du die App neu zum Home-Bildschirm hinzufügst, ist der Speicher leer. Deshalb regelmässig eine Sicherung exportieren.</p>
+    </section>
+
+    <div class="werkzeug">
+      <label class="suche-wrap">
+        <span class="visually-hidden">Nummer suchen</span>
+        <input type="search" id="suche" data-testid="suche" placeholder="Nummer suchen…" autocomplete="off" enterkeyhint="search">
+      </label>
+      <button type="button" class="btn-sort" id="btnSort" data-testid="sort-btn" aria-haspopup="listbox" aria-expanded="false">Nr. ↑</button>
+    </div>
+    <div id="sortMenu" class="sort-menu" hidden data-testid="sort-menu" role="listbox">
+      <button type="button" data-sort="nummer-auf" role="option">Nummer auf</button>
+      <button type="button" data-sort="nummer-ab" role="option">Nummer ab</button>
+      <button type="button" data-sort="jahr-auf" role="option">Jahr auf</button>
+      <button type="button" data-sort="jahr-ab" role="option">Jahr ab</button>
+      <button type="button" data-sort="titel-auf" role="option">Titel auf</button>
+      <button type="button" data-sort="titel-ab" role="option">Titel ab</button>
+    </div>
+
+    <main>
+      <section id="view-galerie" class="view" data-testid="galerie" data-view="galerie">
+        <p id="galerieLeer" class="leer-text">Noch keine Bände. Tippe auf Plus, um den ersten Band zu erfassen.</p>
+        <div id="galerieGrid" class="galerie-grid"></div>
+      </section>
+      <section id="view-fehlliste" class="view" data-testid="view-fehlliste" data-view="fehlliste" hidden>
+        <div class="platzhalter" data-testid="platzhalter-fehlliste">
+          <h2>Fehlliste</h2>
+          <p>Dieser Bereich kommt nach der Abnahme.</p>
+        </div>
+      </section>
+      <section id="view-statistik" class="view" data-testid="view-statistik" data-view="statistik" hidden>
+        <div class="platzhalter" data-testid="platzhalter-statistik">
+          <h2>Statistik</h2>
+          <p>Dieser Bereich kommt nach der Abnahme.</p>
+        </div>
+      </section>
+      <section id="view-flohmarkt" class="view" data-testid="view-flohmarkt" data-view="flohmarkt" hidden>
+        <div class="platzhalter" data-testid="platzhalter-flohmarkt">
+          <h2>Flohmarkt</h2>
+          <p>Dieser Bereich kommt nach der Abnahme.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav id="tabs" class="tabs" data-testid="tab-leiste">
+      <button type="button" class="tab aktiv" data-tab="galerie" data-testid="tab-galerie">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="5" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        Galerie
+      </button>
+      <button type="button" class="tab" data-tab="fehlliste" data-testid="tab-fehlliste">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="18" cy="18" r="5" fill="#e31c23" stroke="#141414" stroke-width="1.6"/><path d="M16 18h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Fehlliste
+      </button>
+      <button type="button" class="tab" data-tab="statistik" data-testid="tab-statistik">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        Statistik
+      </button>
+      <button type="button" class="tab" data-tab="flohmarkt" data-testid="tab-flohmarkt">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-2 10H5L3 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        Flohmarkt
+      </button>
+    </nav>
+
+    <button type="button" id="plus" class="plus" data-testid="plus" aria-label="Band erfassen">+</button>
+  </div>
+
+  <div id="sheet-erfassen" class="sheet" hidden data-testid="erfassen-sheet">
+    <div class="sheet-bg" data-close="erfassen"></div>
+    <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="erfassenTitel">
+      <div class="sheet-grip"></div>
+      <h2 id="erfassenTitel">Band erfassen</h2>
+      <form id="formErfassen" autocomplete="off">
+        <label class="feld">
+          <span>Reihe</span>
+          <select id="feldReihe" data-testid="reihe" required></select>
+        </label>
+        <label class="feld">
+          <span>Nummer</span>
+          <input id="feldNummer" data-testid="nummer" inputmode="text" required placeholder="z. B. 1">
+        </label>
+        <div id="indexTreffer" class="index-treffer" data-testid="index-treffer" hidden></div>
+        <div id="doppelWarnung" class="warnung" data-testid="doppel-warnung" hidden>Dieser Band ist schon in der Sammlung.</div>
+        <div id="keinTreffer" class="hinweis-box" data-testid="kein-treffer" hidden>Dieser Band steht nicht im Katalog. Du kannst ihn von Hand erfassen.</div>
+
+        <button type="button" id="btnManuell" class="btn ghost" data-testid="manuell-toggle">Von Hand erfassen</button>
+        <div id="manuellFelder" data-testid="manuell-felder" hidden>
+          <label class="feld">
+            <span>Titel</span>
+            <input id="feldTitel" data-testid="titel-feld" placeholder="Titel, wenn bekannt">
+          </label>
+          <label class="feld">
+            <span>Jahr</span>
+            <input id="feldJahr" data-testid="jahr-feld" inputmode="numeric" maxlength="4" placeholder="z. B. 1967">
+          </label>
+          <label class="feld">
+            <span>Cover fotografieren oder hochladen</span>
+            <label class="btn ghost datei-label">Foto wählen
+              <input id="feldCover" data-testid="cover-file" type="file" accept="image/*" hidden>
+            </label>
+          </label>
+          <p class="foto-hint">Die Dateigrösse der gespeicherten Fotos ist begrenzt (höchstens 1200 Pixel Kantenlänge und 300 KB).</p>
+          <img id="coverVorschau" class="cover-vorschau" data-testid="cover-vorschau" alt="Cover-Vorschau" hidden>
+        </div>
+
+        <div class="sheet-aktionen">
+          <button type="submit" class="btn prim" id="btnSpeichern" data-testid="speichern">In die Sammlung</button>
+          <button type="button" class="btn ghost" data-close="erfassen">Schliessen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="sheet-sicherung" class="sheet" hidden data-testid="sicherung-sheet">
+    <div class="sheet-bg" data-close="sicherung"></div>
+    <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sicherungTitel">
+      <div class="sheet-grip"></div>
+      <h2 id="sicherungTitel">Sicherung</h2>
+      <p id="iosHinweis" class="ios-hinweis" data-testid="ios-hinweis-blatt">
+        Wenn du die App neu zum Home-Bildschirm hinzufügst, ist der Speicher leer. Deshalb regelmässig eine Sicherung exportieren.
+      </p>
+      <div class="sheet-aktionen">
+        <button type="button" class="btn prim" id="btnExport" data-testid="export">Sicherung exportieren</button>
+        <label class="btn ghost datei-label">
+          Sicherung importieren
+          <input type="file" id="btnImport" data-testid="import" accept="application/json,.json" hidden>
+        </label>
+        <button type="button" class="btn ghost" data-close="sicherung">Schliessen</button>
+      </div>
+      <p class="credits">
+        Die Katalogdaten basieren auf Informationen der frei verfügbaren Inducks-Datenbank
+        (<a href="https://inducks.org/" rel="noopener noreferrer">inducks.org</a>).
+        The data presented here is based on information from the freely available Inducks database.
+        Cover-Bilder sind Eigentum von Disney und nicht Teil von Inducks.
+      </p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden data-testid="toast"></div>
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

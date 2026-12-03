@@ -1,2 +1,23 @@
-# LTB-Sammlung
-Private Sammlungs-App für Lustige Taschenbücher (Web-App fürs iPhone)
+# Meine LTB-Sammlung
+
+Private PWA für eine Sammlung Lustiger Taschenbücher. Daten bleiben nur auf dem Gerät (IndexedDB), es gibt kein Login und keine Cloud.
+
+## Installieren auf dem iPhone
+
+1. Die Seite in Safari öffnen: `https://tinoredhill.github.io/LTB-Sammlung/`
+2. Teilen → «Zum Home-Bildschirm».
+
+Wichtig: Ein neu zum Home-Bildschirm hinzugefügtes Symbol hat einen leeren Speicher. Deshalb regelmässig über «Sicherung» eine JSON-Datei exportieren und sicher aufbewahren.
+
+## Katalogdaten
+
+The data presented here is based on information from the freely available Inducks database.
+Quelle: [inducks.org](https://inducks.org/), Lizenz: [Inducks Licence Version 4E](https://inducks.org/inducks/COPYING).
+
+Wenn diese App (oder der mitgelieferte Index) öffentlich genutzt wird, gilt auch der Share-alike-Teil der Lizenz für die aus Inducks abgeleiteten Katalogdaten.
+
+Cover-Bilder werden zur Laufzeit über den Inducks-Bilddienst (`hr.php`) angezeigt. Sie sind Eigentum von Disney und nicht Teil von Inducks. Die App verteilt die Bilder nicht mit.
+
+## Schriften
+
+Bangers und Nunito, SIL Open Font License 1.1, liegen lokal im Ordner `fonts/`.
